@@ -1,0 +1,7 @@
+{
+  "name": "almo-demo",
+  "version": "1.0.0",
+  "dependencies": {
+    "@tuya/tuya-connector-nodejs": "^2.1.2"
+  }
+}
