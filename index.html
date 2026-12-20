@@ -3,19 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ALMO Demo • Smart Drip Irrigation</title>
+  <title>PE-NOVTRA • Smart Drip Irrigation</title>
+  <!-- Ikon Tab Browser (Favicon) -->
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/favicon.png" />
   <style>
     :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --green: #22c55e; --red: #ef4444; --blue: #38bdf8; --amber: #f59e0b; }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 20px; }
     .container { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 14px; }
     .card { background: var(--card); border-radius: 16px; padding: 18px; border: 1px solid #334155; }
+    .brand-bar { background: #ffffff; border-radius: 12px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .brand-logo { height: 32px; width: auto; object-fit: contain; display: block; }
     .header { display: flex; justify-content: space-between; align-items: center; }
-    h1 { font-size: 18px; margin: 0; }
+    h1 { font-size: 17px; margin: 0; }
     .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #334155; }
-    .pill.online { background: rgba(34,197,94,0.2); color: var(--green); }
-    .pill.offline { background: rgba(239,68,68,0.2); color: var(--red); }
+    .pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #e2e8f0; color: #334155; }
+    .pill.online { background: #dcfce7; color: #15803d; }
+    .pill.offline { background: #fee2e2; color: #b91c1c; }
     .alert { padding: 12px; border-radius: 10px; font-size: 13px; font-weight: 600; display: none; }
     .alert.danger { display: block; background: rgba(239,68,68,0.2); border: 1px solid var(--red); color: #fca5a5; }
     .alert.ok { display: block; background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.3); color: #86efac; }
@@ -39,14 +44,15 @@
 </head>
 <body>
   <div class="container">
-    <!-- HEADER -->
+    <!-- HEADER + LOGO PE-NOVTRA -->
     <div class="card">
-      <div class="header">
-        <div>
-          <h1 id="dev-name">Smart Drip Irrigation</h1>
-          <div class="sub">ALMO IoT Cloud Control Demo</div>
-        </div>
+      <div class="brand-bar">
+        <img src="/logo-penovtra.png" alt="PE-NOVTRA" class="brand-logo" />
         <span id="conn-pill" class="pill">Memuat...</span>
+      </div>
+      <div>
+        <h1 id="dev-name">Smart Drip Irrigation</h1>
+        <div class="sub">ALMO IoT Cloud Control Demo</div>
       </div>
       <div id="alarm-box" class="alert ok" style="margin-top:12px;">Sistem Air Normal • Tidak Ada Alarm</div>
     </div>
