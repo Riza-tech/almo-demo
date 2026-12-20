@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALMO Demo • Smart Drip Irrigation</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --green: #22c55e; --red: #ef4444; --blue: #38bdf8; --amber: #f59e0b; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 20px; }
+    .container { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--card); border-radius: 16px; padding: 18px; border: 1px solid #334155; }
+    .header { display: flex; justify-content: space-between; align-items: center; }
+    h1 { font-size: 18px; margin: 0; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #334155; }
+    .pill.online { background: rgba(34,197,94,0.2); color: var(--green); }
+    .pill.offline { background: rgba(239,68,68,0.2); color: var(--red); }
+    .alert { padding: 12px; border-radius: 10px; font-size: 13px; font-weight: 600; display: none; }
+    .alert.danger { display: block; background: rgba(239,68,68,0.2); border: 1px solid var(--red); color: #fca5a5; }
+    .alert.ok { display: block; background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.3); color: #86efac; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box { background: #0f172a; padding: 12px; border-radius: 12px; }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 18px; font-weight: 700; margin-top: 4px; }
+    button { border: none; border-radius: 10px; padding: 12px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.15s; }
+    button:active { transform: scale(0.98); }
+    .btn-on { background: var(--green); color: #052e16; }
+    .btn-off { background: var(--red); color: #fff; }
+    .btn-blue { background: var(--blue); color: #082f49; }
+    .btn-sec { background: #334155; color: var(--text); }
+    .row { display: flex; gap: 8px; align-items: center; }
+    input, select { background: #0f172a; border: 1px solid #334155; color: var(--text); padding: 11px; border-radius: 10px; font-size: 14px; width: 100%; }
+    .section-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 10px; }
+    .log-list { font-size: 12px; color: var(--muted); max-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .log-item { background: #0f172a; padding: 8px 10px; border-radius: 8px; display: flex; justify-content: space-between; }
+    #toast { text-align: center; font-size: 12px; color: var(--blue); min-height: 16px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <div class="card">
+      <div class="header">
+        <div>
+          <h1 id="dev-name">Smart Drip Irrigation</h1>
+          <div class="sub">ALMO IoT Cloud Control Demo</div>
+        </div>
+        <span id="conn-pill" class="pill">Memuat...</span>
+      </div>
+      <div id="alarm-box" class="alert ok" style="margin-top:12px;">Sistem Air Normal • Tidak Ada Alarm</div>
+    </div>
+
+    <!-- STATUS UTAMA -->
+    <div class="card">
+      <div class="grid-2">
+        <div class="stat-box">
+          <div class="stat-label">Status Katup / Pompa</div>
+          <div class="stat-val" id="valve-state">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Daya / Baterai Alat</div>
+          <div class="stat-val" id="batt-state">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Sisa Timer Berjalan</div>
+          <div class="stat-val" id="cd-left">0 dtk</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Durasi Siram Terakhir</div>
+          <div class="stat-val" id="last-use">-</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- KONTROL MANUAL -->
+    <div class="card">
+      <p class="section-title">1. Kontrol Manual</p>
+      <div class="grid-2">
+        <button class="btn-on" onclick="kirim('switch_1', true)">Siram Sekarang (ON)</button>
+        <button class="btn-off" onclick="kirim('switch_1', false)">Hentikan (OFF)</button>
+      </div>
+    </div>
+
+    <!-- KONTROL TIMER -->
+    <div class="card">
+      <p class="section-title">2. Siram Dengan Timer (1 – 600 Detik)</p>
+      <div class="row">
+        <input type="number" id="timer-input" min="1" max="600" value="30" placeholder="Detik (1-600)" />
+        <button class="btn-blue" style="white-space:nowrap;" onclick="mulaiTimer()">Mulai Timer</button>
+      </div>
+    </div>
+
+    <!-- CHILD LOCK & WEATHER DELAY -->
+    <div class="card">
+      <p class="section-title">3. Keamanan & Tunda Cuaca</p>
+      <div class="grid-2">
+        <button id="btn-lock" class="btn-sec" onclick="toggleChildLock()">Child Lock: -</button>
+        <select id="weather-sel" onchange="kirim('weather_delay', this.value)">
+          <option value="cancel">Tunda Hujan: Mati</option>
+          <option value="24h">Tunda Hujan: 24 Jam</option>
+          <option value="48h">Tunda Hujan: 48 Jam</option>
+          <option value="72h">Tunda Hujan: 72 Jam</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- LOG RIWAYAT SESI -->
+    <div class="card">
+      <div class="header" style="margin-bottom:8px;">
+        <p class="section-title" style="margin:0;">4. Log Aktivitas Demo</p>
+        <button class="btn-sec" style="padding:4px 10px; font-size:11px;" onclick="kirim('web_true', true)">Refresh Alat</button>
+      </div>
+      <div class="log-list" id="log-list">
+        <div class="log-item"><span>Menunggu aktivitas...</span></div>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+  </div>
+
+  <script>
+    let currentLock = false;
+    const toast = document.getElementById('toast');
+
+    function tambahLog(teks) {
+      const list = document.getElementById('log-list');
+      const waktu = new Date().toLocaleTimeString('id-ID');
+      const item = document.createElement('div');
+      item.className = 'log-item';
+      item.innerHTML = `<span>${teks}</span><span>${waktu}</span>`;
+      list.prepend(item);
+    }
+
+    async function tarikStatus() {
+      try {
+        const res = await fetch('/api/almo');
+        const data = await res.json();
+        if (!data.success) {
+          toast.textContent = 'Error API: ' + (data.raw_error || 'Cek Env Vercel');
+          return;
+        }
+
+        document.getElementById('dev-name').textContent = data.name;
+        const pill = document.getElementById('conn-pill');
+        pill.textContent = data.online ? 'ONLINE' : 'OFFLINE';
+        pill.className = data.online ? 'pill online' : 'pill offline';
+
+        const p = data.properties || {};
+        const nyala = Boolean(p.switch_1);
+        const valveEl = document.getElementById('valve-state');
+        valveEl.textContent = nyala ? 'MENYALA (ON)' : 'MATI (OFF)';
+        valveEl.style.color = nyala ? '#22c55e' : '#f8fafc';
+
+        const batt = p.battery_percentage !== undefined ? `${p.battery_percentage}%` : '-';
+        const chg = p.battery_state ? ` (${p.battery_state})` : '';
+        document.getElementById('batt-state').textContent = batt + chg;
+
+        document.getElementById('cd-left').textContent = nyala && p.countdown_left ? `${p.countdown_left} dtk` : '0 dtk';
+        document.getElementById('last-use').textContent = p.use_time_1 ? `${p.use_time_1} dtk` : '-';
+
+        currentLock = Boolean(p.child_lock);
+        const btnLock = document.getElementById('btn-lock');
+        btnLock.textContent = currentLock ? 'Child Lock: AKTIF' : 'Child Lock: MATI';
+        btnLock.style.background = currentLock ? '#f59e0b' : '#334155';
+        btnLock.style.color = currentLock ? '#0f172a' : '#f8fafc';
+
+        if (p.weather_delay) {
+          document.getElementById('weather-sel').value = p.weather_delay;
+        }
+
+        const alarmBox = document.getElementById('alarm-box');
+        if (p.water_fault === 'nowater') {
+          alarmBox.className = 'alert danger';
+          alarmBox.textContent = 'PERINGATAN: Air Tandon Habis (Water Shortage)!';
+        } else if (p.water_fault === 'block') {
+          alarmBox.className = 'alert danger';
+          alarmBox.textContent = 'PERINGATAN: Saluran Pipa Tetes Tersumbat (Block)!';
+        } else {
+          alarmBox.className = 'alert ok';
+          alarmBox.textContent = `Sistem Air Normal • Mode: ${p.work_state || 'standby'}`;
+        }
+      } catch (e) {
+        toast.textContent = 'Koneksi terputus: ' + e.message;
+      }
+    }
+
+    async function kirim(code, value) {
+      toast.textContent = `Mengirim perintah ${code}...`;
+      try {
+        const res = await fetch('/api/almo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, value })
+        });
+        const data = await res.json();
+        if (data.success) {
+          toast.textContent = 'Perintah berhasil dieksekusi!';
+          tambahLog(`${code} → ${value}`);
+          setTimeout(tarikStatus, 800);
+        } else {
+          toast.textContent = 'Gagal: ' + (data.msg || 'Perintah ditolak');
+        }
+      } catch (e) {
+        toast.textContent = 'Error: ' + e.message;
+      }
+    }
+
+    function mulaiTimer() {
+      const detik = Number(document.getElementById('timer-input').value);
+      if (detik < 1 || detik > 600) {
+        toast.textContent = 'Masukkan durasi antara 1 sampai 600 detik';
+        return;
+      }
+      kirim('timer_on', detik);
+    }
+
+    function toggleChildLock() {
+      kirim('child_lock', !currentLock);
+    }
+
+    tarikStatus();
+    setInterval(tarikStatus, 4000);
+  </script>
+</body>
+</html>
